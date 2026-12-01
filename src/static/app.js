@@ -4,13 +4,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
 
-  // Escape user-supplied text before inserting it into innerHTML
-  function escapeHtml(value) {
-    const div = document.createElement("div");
-    div.textContent = value;
-    return div.innerHTML;
-  }
-
   // Function to fetch activities from API
   async function fetchActivities() {
     try {
@@ -28,18 +21,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const spotsLeft = details.max_participants - details.participants.length;
 
-        const participantsHtml =
-          details.participants.length > 0
-            ? `<ul class="participants-list">${details.participants
-                .map(
-                  (email) => `<li>
-                    <span class="participant-email">${escapeHtml(email)}</span>
-                    <button class="delete-participant" data-activity="${escapeHtml(name)}" data-email="${escapeHtml(email)}" aria-label="Unregister ${escapeHtml(email)}" title="Unregister">&#128465;</button>
-                  </li>`
-                )
-                .join("")}</ul>`
-            : `<p class="no-participants">No participants yet</p>`;
-
         activityCard.innerHTML = `
           <h4>${name}</h4>
           <p>${details.description}</p>
@@ -47,9 +28,41 @@ document.addEventListener("DOMContentLoaded", () => {
           <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
           <div class="participants-section">
             <h5>Participants (${details.participants.length})</h5>
-            ${participantsHtml}
           </div>
         `;
+
+        // Participant emails are user-supplied, so build these nodes with DOM APIs
+        const participantsSection = activityCard.querySelector(".participants-section");
+        if (details.participants.length > 0) {
+          const participantsList = document.createElement("ul");
+          participantsList.className = "participants-list";
+
+          details.participants.forEach((email) => {
+            const item = document.createElement("li");
+
+            const emailSpan = document.createElement("span");
+            emailSpan.className = "participant-email";
+            emailSpan.textContent = email;
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "delete-participant";
+            deleteButton.dataset.activity = name;
+            deleteButton.dataset.email = email;
+            deleteButton.setAttribute("aria-label", `Unregister ${email}`);
+            deleteButton.title = "Unregister";
+            deleteButton.textContent = "\u{1F5D1}";
+
+            item.append(emailSpan, deleteButton);
+            participantsList.appendChild(item);
+          });
+
+          participantsSection.appendChild(participantsList);
+        } else {
+          const noParticipants = document.createElement("p");
+          noParticipants.className = "no-participants";
+          noParticipants.textContent = "No participants yet";
+          participantsSection.appendChild(noParticipants);
+        }
 
         activitiesList.appendChild(activityCard);
 
